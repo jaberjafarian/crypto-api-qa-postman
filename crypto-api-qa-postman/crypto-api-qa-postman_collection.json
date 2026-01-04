@@ -1,0 +1,382 @@
+{
+	"info": {
+		"_postman_id": "e708ec0f-3426-4e10-827f-9bdc67b22f66",
+		"name": "Finance",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "28706197"
+	},
+	"item": [
+		{
+			"name": "Set Up",
+			"item": [
+				{
+					"name": "Get Coin List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const responseBody = pm.response.json();",
+									"",
+									"pm.test(\"Body Not Empty\", ()=> {",
+									"    pm.expect(responseBody.length).to.be.above(0);",
+									"});",
+									"// at most we assert 10 coin ",
+									"const MAX_COIN = Math.min(10 , responseBody.length);",
+									"//slice json to array of coin ids and store it in collection variable coin_ids",
+									"const coinIds = responseBody.slice(0,MAX_COIN).map(coin => coin.id);",
+									"//set coin_ids in collection variable as json string",
+									"pm.collectionVariables.set(\"coin_ids\" , JSON.stringify(coinIds) );",
+									"",
+									"// const activeCoins = responseBody.filter(c => c.id && c.symbol).slice(0, MAX_COIN).map(coin => coin.id);",
+									"//pm.collectionVariables.set(\"coin_ids\", JSON.stringify(activeCoins));",
+									"",
+									"pm.test(\"Number of coin should be equal to MAX_COIN\",() => {",
+									"    pm.expect(coinIds.length).to.eql(MAX_COIN);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/coins/list",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"coins",
+								"list"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							"pm.test(\"SetUp status code is 200\", () => {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Price",
+			"item": [
+				{
+					"name": "Functional",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"const coinIdsRaw = pm.collectionVariables.get(\"coin_ids\");",
+									"",
+									"if (!coinIdsRaw) {",
+									"    throw new Error(\"Precondition failed: Run Setup folder first.\");",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const coinIds = JSON.parse(pm.collectionVariables.get(\"coin_ids\"));",
+									"const currency = pm.collectionVariables.get(\"currency\");",
+									"const responseBody = pm.response.json();",
+									"",
+									"",
+									"coinIds.forEach(coinId => {",
+									"",
+									"    pm.test(`[${coinId}] response handling`, () => {",
+									"",
+									"        // there is response but noy coin in it",
+									"        if (!responseBody[coinId]) {",
+									"            pm.expect(responseBody[coinId]).to.be.undefined;",
+									"            return;",
+									"        }",
+									"",
+									"        // there is coin without currency",
+									"        if (!responseBody[coinId][currency]) {",
+									"            pm.expect(responseBody[coinId]).to.not.have.property(currency);",
+									"            return;",
+									"        }",
+									"",
+									"        // Happy path",
+									"        const price = responseBody[coinId][currency];",
+									"",
+									"        pm.expect(price).to.be.a(\"number\");",
+									"        pm.expect(price).to.be.above(0);",
+									"    });",
+									"",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/simple/price?ids={{coin_ids}}&vs_currencies={{currency}}",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"simple",
+								"price"
+							],
+							"query": [
+								{
+									"key": "ids",
+									"value": "{{coin_ids}}"
+								},
+								{
+									"key": "vs_currencies",
+									"value": "{{currency}}"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							"pm.test(\"Status code is 200\", () => {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Negative",
+			"item": [
+				{
+					"name": "Invalid coin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();",
+									"",
+									"pm.test(\"statuscode should be 200 (hndeling)\", () => {",
+									"    pm.response.to.have.status(200);",
+									"} );",
+									"",
+									"const responseBody = pm.response.json();",
+									"",
+									"pm.test(\"No valid price returned for invalid coin\", () => {",
+									"    pm.expect(responseBody).to.be.an(\"object\");",
+									"",
+									"    Object.values(responseBody).forEach(value => {",
+									"        pm.expect(value).to.not.have.property(\"default_currency\");",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/simple/price?ids=invalid&vs_currencies={{currency}}",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"simple",
+								"price"
+							],
+							"query": [
+								{
+									"key": "ids",
+									"value": "invalid"
+								},
+								{
+									"key": "vs_currencies",
+									"value": "{{currency}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Missing params",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"when prarms is empty we shuold take 422\", () => {",
+									"    pm.expect(pm.response.code).to.eql(422);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/simple/price?ids=bitcoin&vs_currencies=",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"simple",
+								"price"
+							],
+							"query": [
+								{
+									"key": "ids",
+									"value": "bitcoin"
+								},
+								{
+									"key": "vs_currencies",
+									"value": ""
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {},
+						"exec": [
+							"pm.test(\"API responds without server error\", () => {",
+							"    pm.expect(pm.response.code).to.be.below(500);",
+							"});"
+						]
+					}
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "default_currency",
+			"value": ""
+		},
+		{
+			"key": "coin_ids",
+			"value": ""
+		},
+		{
+			"key": "currency",
+			"value": ""
+		}
+	]
+}
